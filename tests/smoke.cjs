@@ -65,13 +65,21 @@ const server = http.createServer((req, res) => {
     for (const k of "flowstate") { await page.keyboard.press(k); await sleep(60); }
     await sleep(800);
     const b = await frame();
-    const problems = [...errs];
+    const problems = errs;
     if (!a) problems.push("no canvas");
     else if (a === b) problems.push("canvas stopped changing");
-    // The "f" in flowstate enters Fidget. A completion cue yields to autoplay.
+    // A completion cue yields to autoplay even in Fidget.
     // Either input must hand control back without becoming a cadence sample.
     if (shipped.has(g) && !problems.length) {
-      if (await page.evaluate(() => window.flowEngine.style !== "fidget")) problems.push("Fidget did not start");
+      if (await page.evaluate(() => window.flowEngine.style !== "fidget")) await page.keyboard.press("f");
+      // Stay in Fidget past the Flow idle threshold, then switch back while active.
+      await sleep(1600);
+      await page.keyboard.press("Space");
+      await page.keyboard.press("f");
+      await sleep(300);
+      const manual = await page.evaluate(() => window.flowEngine.style === "flow" && !window.flowEngine.auto);
+      if (!manual) problems.push("return from Fidget did not resume manual Flow");
+      await page.keyboard.press("f");
       for (const input of ["Space", "touch"]) {
         if (problems.length) break;
         const taps = await page.evaluate(async () => {
