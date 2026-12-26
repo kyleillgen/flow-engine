@@ -38,6 +38,11 @@ const server = http.createServer((req, res) => {
     const cart = path.join(ROOT, "carts", only, "cart.json");
     games = fs.existsSync(cart) ? JSON.parse(fs.readFileSync(cart, "utf8")).games.map((g) => g.file) : games.filter((g) => g.includes(only));
   }
+  // Only shipped games promise the one-button controls (Word Rain uses letters).
+  const shipped = new Set(fs.readdirSync(path.join(ROOT, "carts")).flatMap((id) => {
+    const manifest = path.join(ROOT, "carts", id, "cart.json");
+    return fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, "utf8")).games.map((g) => g.file) : [];
+  }));
   let failed = 0;
   for (const g of games) {
     const page = await browser.newPage();
@@ -45,8 +50,8 @@ const server = http.createServer((req, res) => {
     page.on("pageerror", (e) => errs.push(e.message));
     page.on("requestfailed", (r) => errs.push("failed to load " + r.url()));
     page.on("response", (r) => r.status() >= 400 && errs.push(`${r.status()} ${r.url()}`));
-    await page.setViewport({ width: 400, height: 720 });
-    await page.goto(`${base}/${g}`);
+    await page.setViewport({ width: 400, height: 720, hasTouch: true });
+    await page.goto(`${base}/${g}${shipped.has(g) ? "?test=1" : ""}`);
     await sleep(1200);
     const frame = () => page.evaluate(() => {
       const c = document.querySelector("canvas");
@@ -63,6 +68,31 @@ const server = http.createServer((req, res) => {
     const problems = [...errs];
     if (!a) problems.push("no canvas");
     else if (a === b) problems.push("canvas stopped changing");
+    // The "f" in flowstate enters Fidget. A completion cue yields to autoplay.
+    // Either input must hand control back without becoming a cadence sample.
+    if (shipped.has(g) && !problems.length) {
+      if (await page.evaluate(() => window.flowEngine.style !== "fidget")) problems.push("Fidget did not start");
+      for (const input of ["Space", "touch"]) {
+        if (problems.length) break;
+        const taps = await page.evaluate(async () => {
+          const eng = window.flowEngine;
+          const cue = new Promise((resolve) => eng.on("signal", () => resolve(true)));
+          window.postMessage({ type: "flow:build-done" }, location.origin);
+          const seen = await Promise.race([cue, new Promise((r) => setTimeout(() => r(false), 1500))]);
+          return seen && eng.auto ? eng.ctrl.tapTimes.slice() : null;
+        });
+        if (!taps) problems.push("completion did not start autopilot");
+        else {
+          if (input === "Space") await page.keyboard.press("Space");
+          else await page.touchscreen.tap(200, 360);
+          const ok = await page.evaluate((before) => {
+            const eng = window.flowEngine;
+            return eng.style === "fidget" && !eng.auto && JSON.stringify(eng.ctrl.tapTimes) === JSON.stringify(before);
+          }, taps);
+          if (!ok) problems.push(input + " did not restore Fidget with unchanged cadence");
+        }
+      }
+    }
     console.log(`${problems.length ? "FAIL" : "ok  "} ${g}${problems.length ? "\n     " + problems.join("\n     ") : ""}`);
     if (problems.length) failed++;
     await page.close();
