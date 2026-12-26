@@ -442,18 +442,33 @@
       ctx.globalCompositeOperation = "source-over";
       if (!g.taken && left < 2.4) {
         const bob = Math.sin(clock * 5) * L.k * 0.6;
-        const spin = Math.abs(Math.cos(clock * 3));
+        const align = g === next ? clamp(1 - Math.abs(left) / 0.48, 0, 1) : 0;
+        // Always show the face of the coin when the gap reaches it.
+        const spin = api.reduced ? 1 : Math.max(align, Math.abs(Math.cos(clock * 3)));
         S.glow(ctx, L.cx, ry, L.k * (10 + (left < 0.2 ? 6 : 0)), "#ffd23d", 0.5 + 0.3 * (1 - frac(now)));
         ctx.save();
         ctx.translate(L.cx, ry + bob);
-        ctx.scale(0.3 + 0.7 * spin, 1);
+        const size = api.reduced ? 1 : 1 + 0.28 * align;
+        ctx.scale((0.3 + 0.7 * spin) * size, size);
         S.draw(ctx, S.pix(ctx, "coin", COIN, COIN_PAL, L.k * 0.75, { glow: "#ffd23d", bloom: 6 }), 0, 0);
         ctx.restore();
       }
     }
     for (let j = Math.max(1, jLo); j <= jHi; j++) {
-      if (sidewalk(j - 0) && false) continue;
-      drawCars(ctx, j, sy(roadY(j), cam), now, gapFor.has(j) ? gapFor.get(j) : null);
+      const y = sy(roadY(j), cam);
+      drawCars(ctx, j, y, now, gapFor.has(j) ? gapFor.get(j) : null);
+      if (!next || api.style !== "flow") continue;
+      if (j > next.lane) {
+        ctx.fillStyle = j === next.lane + 1 ? "rgba(9,8,28,0.32)" : "rgba(9,8,28,0.54)";
+        ctx.fillRect(F.x, y - L.RH / 2, F.w, L.RH);
+      } else if (j === next.lane) {
+        // A stationary pair of road markings meets the two moving edges on the beat.
+        ctx.fillStyle = "#fff6c8";
+        for (const side of [-1, 1]) {
+          const x = L.cx + side * 10 * L.k;
+          for (const edge of [-1, 1]) ctx.fillRect(x - L.k, y + edge * L.RH / 2 - L.k, 2 * L.k, 2 * L.k);
+        }
+      }
     }
     street.draw(ctx, cam);
     // Honks: a little BEEP over a car

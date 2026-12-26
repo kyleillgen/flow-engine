@@ -415,7 +415,21 @@
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
         // The arrow insert on the orbit: fling as the ball crosses it
-        if (live) Skin.insert(ctx, b.lane.px, b.lane.py, 9 + 4 * near, near > 0.85 ? "#ffc400" : col, 0.35 + 0.65 * near, b.phi + Math.PI / 2);
+        if (live) {
+          // The lit rail ends at the release point. Its leading edge follows the ball.
+          const end = b.phi - b.dir * Math.PI / 2;
+          const arc = Math.min(Math.PI * 0.6, Math.max(0, relBeat - now) * omega);
+          if (arc > 0 && !swing) {
+            ctx.strokeStyle = near > 0.7 ? "#ffe79e" : col;
+            ctx.lineWidth = 3;
+            ctx.globalAlpha = 0.5 + 0.4 * near;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, r, end - b.dir * arc, end, b.dir < 0);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          Skin.insert(ctx, b.lane.px, b.lane.py, 13 + 3 * near, near > 0.72 ? "#ffce49" : "#89dcff", 0.8 + 0.2 * near, b.phi + Math.PI / 2);
+        }
       }
       ctx.lineCap = "butt";
 
