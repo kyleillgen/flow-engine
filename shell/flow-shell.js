@@ -525,6 +525,8 @@
       hud();
     });
 
+    const charged = () => started && !eng.paused && !eng.auto && eng.style === "fidget" && api.charge >= 1;
+    let showingRelease = false;
     const narrow = window.matchMedia("(max-width: 672px)");
     narrow.addEventListener("change", hud);
     function hud() {
@@ -547,14 +549,14 @@
       if (eng.style === "fidget" && started) [label, c] = ["Press \u00b7 mash \u00b7 hold", "#ffc400"];
       if (eng.paused) [label, c] = ["Paused", "#f6e6c0"];
       else if (eng.auto && started) [label, c] = [g.autoLabel || "Autopilot · " + (typing ? "type" : "tap") + " to take over", "#ffc400"];
-      const full = started && !eng.paused && !eng.auto && eng.style === "fidget" && api.charge >= 1;
-      if (full) label = "Release";
+      showingRelease = charged();
+      if (showingRelease) label = "Release";
       const status = q("[data-label]");
       const prompt = started && !eng.paused && (eng.auto || eng.style === "fidget");
       const compact = narrow.matches && prompt && !typing && !g.autoLabel;
       root.classList.toggle("compact-prompt", compact);
       let text = label;
-      if (compact && !full) text = eng.auto ? "Auto · Tap" : "Tap or hold";
+      if (compact && !showingRelease) text = eng.auto ? "Auto · Tap" : "Tap or hold";
       if (narrow.matches && (label === "Finding your rhythm" || label === "Finding your tempo")) text = typing ? "Type" : "Tap in time";
       if (status.textContent !== text) status.textContent = text;
       if (status.title !== label) {
@@ -612,7 +614,7 @@
       const held = (performance.now() - downAt) / 1000;
       downAt = 0;
       eng.release(held);
-      if (eng.style === "fidget" && api.chargeOf(held) >= 1) hud();
+      if (showingRelease) hud();
       if (!started || eng.paused) return;
       if (g.onRelease) g.onRelease(api, held, e || {});
     }
@@ -747,6 +749,8 @@
       if (started && !downAt) eng.rest(performance.now() - lastInput > REST_MS);
       last = now;
       eng.update(dt);
+      // Show the release cue on the frame the ring fills, between the regular HUD updates.
+      if (downAt && !showingRelease && charged()) hud();
       if (!eng.paused) {
         const fidgetIdle = eng.fidgetIdle(!!downAt);
         if ((!started || eng.auto || fidgetIdle) && g.autopilot) g.autopilot(dt, api); // attract, autopilot, or Fidget filling in

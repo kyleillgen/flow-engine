@@ -94,7 +94,12 @@ const server = http.createServer((req, res) => {
     if (shipped.has(g) && !problems.length) {
       if (await page.evaluate(() => window.flowEngine.style !== "fidget")) await page.keyboard.press("f");
       // Stay in Fidget past the Flow idle threshold, then switch back while active.
-      await sleep(1600);
+      await sleep(400);
+      await page.keyboard.down("Space");
+      const charged = await page.waitForFunction(() => document.querySelector("[data-label]").textContent === "Release", { timeout: 3500 }).catch(() => null);
+      if (!charged) problems.push("a full Fidget hold never prompted release");
+      await page.keyboard.up("Space");
+      if (!await page.evaluate(() => document.querySelector("[data-label]").textContent.includes("hold"))) problems.push("release left a stale Fidget prompt");
       await page.keyboard.press("Space");
       await page.keyboard.press("f");
       await sleep(300);

@@ -479,6 +479,8 @@
       return got;
     }
 
+    const charged = () => started && !eng.paused && !eng.auto && eng.style === "fidget" && api.charge >= 1;
+    let showingRelease = false;
     const narrow = window.matchMedia("(max-width: 672px)");
     narrow.addEventListener("change", hud);
     function hud() {
@@ -494,14 +496,14 @@
       if (fidget && started) [label, c] = ["Press · mash · hold", Skin.colors.yellow];
       if (eng.paused) [label, c] = ["Paused", Skin.colors.cream];
       else if (eng.auto && started) [label, c] = ["Autopilot · tap to take over", Skin.colors.yellow];
-      const full = started && !eng.paused && !eng.auto && eng.style === "fidget" && api.charge >= 1;
-      if (full) label = "Release";
+      showingRelease = charged();
+      if (showingRelease) label = "Release";
       const status = q("[data-label]");
       const prompt = started && !eng.paused && (eng.auto || eng.style === "fidget");
       const compact = narrow.matches && prompt;
       root.classList.toggle("compact-prompt", compact);
       let text = label;
-      if (compact && !full) text = eng.auto ? "Auto · Tap" : "Tap or hold";
+      if (compact && !showingRelease) text = eng.auto ? "Auto · Tap" : "Tap or hold";
       if (narrow.matches && (label === "Finding your rhythm" || label === "Finding your tempo")) text = "Tap in time";
       if (status.textContent !== text) status.textContent = text;
       if (status.title !== label) {
@@ -599,7 +601,7 @@
       const held = (performance.now() - downAt) / 1000;
       downAt = 0;
       eng.release(held);
-      if (eng.style === "fidget" && api.chargeOf(held) >= 1) hud();
+      if (showingRelease) hud();
       if (started && !eng.paused && g.onRelease) g.onRelease(api, held);
     }
     const basePace = Object.assign({}, eng.pacer.o);
@@ -750,6 +752,8 @@
       if (started && !downAt) eng.rest(performance.now() - lastInput > REST_MS);
       last = now;
       eng.update(dt);
+      // Show the release cue on the frame the ring fills, between the regular HUD updates.
+      if (downAt && !showingRelease && charged()) hud();
       if (!eng.paused) {
         // Attract mode, autopilot, or Fidget left alone for 4 s: the game plays itself
         if (!started || eng.auto || eng.fidgetIdle(!!downAt)) {
