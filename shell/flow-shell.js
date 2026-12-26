@@ -45,7 +45,7 @@
   .fs .pb-mult { flex: none; }
   .fs .pb-mult:not(.ready), .fs.compact-prompt .pb-mult, .fs.compact-prompt [data-intensity] { display: none; }
   .fs-controls { display: flex; gap: 5px; pointer-events: auto; }
-  @media (max-width: 520px) { .fs-voice, .pb-best { display: none; } .fs-controls { gap: 4px; } }
+  @media (max-width: 672px) { .fs-voice, .pb-best { display: none; } .fs-controls { gap: 4px; } }
   @media (max-width: 240px) { .fs-controls [data-style] { display: none; } } /* keep pause and mute on screen */
   .fs-over { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(20,15,12,.72); }
   .fs-over.show { display: flex; }
@@ -525,7 +525,7 @@
       hud();
     });
 
-    const narrow = window.matchMedia("(max-width: 600px)");
+    const narrow = window.matchMedia("(max-width: 672px)");
     narrow.addEventListener("change", hud);
     function hud() {
       Skin.score(q("[data-streak]"), points, 6);
@@ -547,11 +547,15 @@
       if (eng.style === "fidget" && started) [label, c] = ["Press \u00b7 mash \u00b7 hold", "#ffc400"];
       if (eng.paused) [label, c] = ["Paused", "#f6e6c0"];
       else if (eng.auto && started) [label, c] = [g.autoLabel || "Autopilot · " + (typing ? "type" : "tap") + " to take over", "#ffc400"];
+      const full = started && !eng.paused && !eng.auto && eng.style === "fidget" && api.charge >= 1;
+      if (full) label = "Release";
       const status = q("[data-label]");
       const prompt = started && !eng.paused && (eng.auto || eng.style === "fidget");
       const compact = narrow.matches && prompt && !typing && !g.autoLabel;
       root.classList.toggle("compact-prompt", compact);
-      const text = compact ? (eng.auto ? "Auto · Tap" : "Tap or hold") : label;
+      let text = label;
+      if (compact && !full) text = eng.auto ? "Auto · Tap" : "Tap or hold";
+      if (narrow.matches && (label === "Finding your rhythm" || label === "Finding your tempo")) text = typing ? "Type" : "Tap in time";
       if (status.textContent !== text) status.textContent = text;
       if (status.title !== label) {
         status.title = label;
@@ -608,6 +612,7 @@
       const held = (performance.now() - downAt) / 1000;
       downAt = 0;
       eng.release(held);
+      if (eng.style === "fidget" && api.chargeOf(held) >= 1) hud();
       if (!started || eng.paused) return;
       if (g.onRelease) g.onRelease(api, held, e || {});
     }

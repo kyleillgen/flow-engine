@@ -44,21 +44,23 @@ const server = http.createServer((req, res) => {
     return fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, "utf8")).games.map((g) => g.file) : [];
   }));
   // Exercise the real HUD at dock widths, including the transition past the mini layout.
-  async function checkPrompt(page, auto, problems) {
-    for (const width of [320, 361, 380, 400, 420]) {
+  async function checkPrompt(page, state, problems) {
+    for (const width of [320, 361, 380, 400, 420, 601]) {
       await page.setViewport({ width, height: width === 320 ? 380 : 720, hasTouch: true });
-      const failure = await page.evaluate(async (auto) => {
+      const failure = await page.evaluate(async (state) => {
         await document.fonts.ready;
         const label = document.querySelector("[data-label]");
         const text = label.textContent.toLowerCase();
-        if (!text.includes("tap") || !text.includes(auto ? "auto" : "hold")) return text;
+        if (!text || (state === "Flow" && !/^(tap in time|warming up)$/.test(text))) return text;
+        if (state === "takeover" && (!text.includes("auto") || !text.includes("tap"))) return text;
+        if (state === "Fidget" && (!text.includes("tap") || !text.includes("hold"))) return text;
         for (const item of [label, document.querySelector("[data-pause]"), document.querySelector("[data-mute]")]) {
           const r = item.getBoundingClientRect();
           if (!item.clientWidth || item.scrollWidth > item.clientWidth + 1 || r.left < 0 || r.right > innerWidth + 1) return text;
         }
         return null;
-      }, auto);
-      if (failure !== null) problems.push(`${width}px: missing or clipped ${auto ? "takeover" : "Fidget"} prompt or controls (${failure})`);
+      }, state);
+      if (failure !== null) problems.push(`${width}px: missing or clipped ${state} prompt or controls (${failure})`);
     }
   }
   let failed = 0;
@@ -77,6 +79,7 @@ const server = http.createServer((req, res) => {
       return c.toDataURL().length + ":" + c.toDataURL().slice(-200);
     });
     const a = await frame();
+    if (shipped.has(g)) await checkPrompt(page, "Flow", errs);
     // Presses: taps, then a hold, then typing (for the typing game)
     for (let i = 0; i < 6; i++) { await page.keyboard.press("Space"); await sleep(250); }
     await page.keyboard.down("Space"); await sleep(700); await page.keyboard.up("Space");
@@ -109,7 +112,7 @@ const server = http.createServer((req, res) => {
         });
         if (!taps) problems.push("completion did not start autopilot");
         else {
-          if (input === "Space") await checkPrompt(page, true, problems);
+          if (input === "Space") await checkPrompt(page, "takeover", problems);
           if (input === "Space") await page.keyboard.press("Space");
           else await page.touchscreen.tap(200, 360);
           const ok = await page.evaluate((before) => {
@@ -117,7 +120,7 @@ const server = http.createServer((req, res) => {
             return eng.style === "fidget" && !eng.auto && JSON.stringify(eng.ctrl.tapTimes) === JSON.stringify(before);
           }, taps);
           if (!ok) problems.push(input + " did not restore Fidget with unchanged cadence");
-          else if (input === "Space") await checkPrompt(page, false, problems);
+          else if (input === "Space") await checkPrompt(page, "Fidget", problems);
         }
       }
     }

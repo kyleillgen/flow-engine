@@ -92,10 +92,10 @@
   .ss-mult:not(.ready), .ss.compact-prompt .ss-mult, .ss.compact-prompt .ss-intensity { display: none; }
   .ss-controls { display: flex; gap: 5px; pointer-events: auto; }
   @media (max-width: 520px) { .pb-best { display: none; } }
-  @media (max-width: 400px) { .ss-intensity { padding-left: 6px; padding-right: 6px; } }
   /* Narrow screens (the site's station, the pocket's Mini dock): the extra buttons go so pause and
      mute stay on screen; intensity and the track are still in the pause card and on their keys */
-  @media (max-width: 379px) { .ss-intensity, .ss-controls [data-track] { display: none; } }
+  @media (max-width: 440px) { .ss-intensity { display: none; } }
+  @media (max-width: 379px) { .ss-controls [data-track] { display: none; } }
   @media (max-width: 240px) { .ss-controls [data-style] { display: none; } }
   .ss-over { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; padding: 16px; background: var(--ss-veil); }
   .ss-over.show { display: flex; }
@@ -479,7 +479,7 @@
       return got;
     }
 
-    const narrow = window.matchMedia("(max-width: 600px)");
+    const narrow = window.matchMedia("(max-width: 672px)");
     narrow.addEventListener("change", hud);
     function hud() {
       Skin.score(q("[data-score]"), points, 6);
@@ -494,11 +494,15 @@
       if (fidget && started) [label, c] = ["Press · mash · hold", Skin.colors.yellow];
       if (eng.paused) [label, c] = ["Paused", Skin.colors.cream];
       else if (eng.auto && started) [label, c] = ["Autopilot · tap to take over", Skin.colors.yellow];
+      const full = started && !eng.paused && !eng.auto && eng.style === "fidget" && api.charge >= 1;
+      if (full) label = "Release";
       const status = q("[data-label]");
       const prompt = started && !eng.paused && (eng.auto || eng.style === "fidget");
       const compact = narrow.matches && prompt;
       root.classList.toggle("compact-prompt", compact);
-      const text = compact ? (eng.auto ? "Auto · Tap" : "Tap or hold") : label;
+      let text = label;
+      if (compact && !full) text = eng.auto ? "Auto · Tap" : "Tap or hold";
+      if (narrow.matches && (label === "Finding your rhythm" || label === "Finding your tempo")) text = "Tap in time";
       if (status.textContent !== text) status.textContent = text;
       if (status.title !== label) {
         status.title = label;
@@ -595,6 +599,7 @@
       const held = (performance.now() - downAt) / 1000;
       downAt = 0;
       eng.release(held);
+      if (eng.style === "fidget" && api.chargeOf(held) >= 1) hud();
       if (started && !eng.paused && g.onRelease) g.onRelease(api, held);
     }
     const basePace = Object.assign({}, eng.pacer.o);
