@@ -716,5 +716,7 @@
     };
   }
 
-  window.ArcadeSkin = { install, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, mix, mixA, mixHex, rgba, haloed, blurred, twinkle, softRing, rng, tone, pix, text, textWidth, marquee, attract, shards, drawShards, radial, disc, field, sides, mask, happenings, colors: C, tiers: TIERS, theme, words };
+  window.ArcadeSkin = {
+    music: { track: "GOLDEN HOUR", voice: "SYNTHWAVE PULSE", startBpm: 108 },
+    install, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, mix, mixA, mixHex, rgba, haloed, blurred, twinkle, softRing, rng, tone, pix, text, textWidth, marquee, attract, shards, drawShards, radial, disc, field, sides, mask, happenings, colors: C, tiers: TIERS, theme, words };
 })();

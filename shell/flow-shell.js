@@ -43,7 +43,7 @@
   .fs-labelrow { display: flex; align-items: center; gap: 5px; min-width: 0; }
   .fs-labelrow .pb-label { min-width: 0; }
   .fs .pb-mult { flex: none; }
-  .fs .pb-mult:not(.ready) { display: none; }
+  .fs .pb-mult:not(.ready), .fs.compact-prompt .pb-mult, .fs.compact-prompt [data-intensity] { display: none; }
   .fs-controls { display: flex; gap: 5px; pointer-events: auto; }
   @media (max-width: 520px) { .fs-voice, .pb-best { display: none; } .fs-controls { gap: 4px; } }
   @media (max-width: 240px) { .fs-controls [data-style] { display: none; } } /* keep pause and mute on screen */
@@ -81,7 +81,7 @@
       <canvas id="fs-canvas"></canvas>
       <header class="fs-head"><div class="pb-bar">
         <div class="fs-score" title="Score"><span class="pb-window" data-streak></span><span class="pb-best">high <b data-best>0</b></span></div>
-        <div class="fs-state"><div class="fs-labelrow"><span class="pb-label" data-label></span><span class="pb-badge pb-mult" data-mult>1&times;</span></div><div class="pb-lights" data-lights></div></div>
+        <div class="fs-state"><div class="fs-labelrow"><span class="pb-label" data-label role="status"></span><span class="pb-badge pb-mult" data-mult>1&times;</span></div><div class="pb-lights" data-lights></div></div>
         <div class="fs-controls">
           <button class="pb-btn" data-style title="Flow or fidget (${typing ? "\\" : "F"})"></button>
           <button class="pb-btn fs-voice" data-intensity title="Chill, normal or intense (\`)"></button>
@@ -525,6 +525,8 @@
       hud();
     });
 
+    const narrow = window.matchMedia("(max-width: 600px)");
+    narrow.addEventListener("change", hud);
     function hud() {
       Skin.score(q("[data-streak]"), points, 6);
       q("[data-best]").textContent = hi.toLocaleString();
@@ -545,8 +547,17 @@
       if (eng.style === "fidget" && started) [label, c] = ["Press \u00b7 mash \u00b7 hold", "#ffc400"];
       if (eng.paused) [label, c] = ["Paused", "#f6e6c0"];
       else if (eng.auto && started) [label, c] = [g.autoLabel || "Autopilot · " + (typing ? "type" : "tap") + " to take over", "#ffc400"];
-      q("[data-label]").textContent = label;
-      q("[data-label]").style.color = c;
+      const status = q("[data-label]");
+      const prompt = started && !eng.paused && (eng.auto || eng.style === "fidget");
+      const compact = narrow.matches && prompt && !typing && !g.autoLabel;
+      root.classList.toggle("compact-prompt", compact);
+      const text = compact ? (eng.auto ? "Auto · Tap" : "Tap or hold") : label;
+      if (status.textContent !== text) status.textContent = text;
+      if (status.title !== label) {
+        status.title = label;
+        status.setAttribute("aria-label", label);
+      }
+      status.style.color = c;
       q("[data-track]").textContent = q("[data-ptrack]").textContent = eng.trackName;
       q("[data-pvoice]").textContent = eng.voiceName;
       q("[data-waves]").style.display = eng.muted ? "none" : "";

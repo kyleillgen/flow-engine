@@ -692,6 +692,8 @@
     draw(ctx, s, -W * 0.25 + Math.max(-W * 0.25, Math.min(W * 0.25, shift)), y);
   }
 
-  window.NeonSkin = { install, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, playfield, mix, mixA, rgba, haloed, stars, grid, tone, blurred, dreamSky, motes, twinkle, softRing, hills, rng, colors: C, tiers: TIERS,
+  window.NeonSkin = {
+    music: { track: "MIDNIGHT", voice: "SYNTHWAVE PULSE", startBpm: 108 },
+    install, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, playfield, mix, mixA, rgba, haloed, stars, grid, tone, blurred, dreamSky, motes, twinkle, softRing, hills, rng, colors: C, tiers: TIERS,
     words: { auto: "Stop for a few seconds and it flies itself, without scoring. Any input takes over again." } };
 })();
