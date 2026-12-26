@@ -49,6 +49,8 @@ const server = http.createServer((req, res) => {
       await page.setViewport({ width, height: width === 320 ? 380 : 720, hasTouch: true });
       const failure = await page.evaluate(async (state) => {
         await document.fonts.ready;
+        // Give the media query a frame to switch from a wide window to the dock.
+        if (innerWidth === 320) await new Promise((resolve) => requestAnimationFrame(resolve));
         const label = document.querySelector("[data-label]");
         const text = label.textContent.toLowerCase();
         if (!text || (state === "Flow" && !/^(tap in time|warming up)$/.test(text))) return text;
@@ -70,7 +72,11 @@ const server = http.createServer((req, res) => {
     page.on("pageerror", (e) => errs.push(e.message));
     page.on("requestfailed", (r) => errs.push("failed to load " + r.url()));
     page.on("response", (r) => r.status() >= 400 && errs.push(`${r.status()} ${r.url()}`));
-    await page.setViewport({ width: 400, height: 720, hasTouch: true });
+    // Start these two scenes wide. Docking mid-flight used to drop a plot or tree
+    // that a pending target still referenced, stopping the animation loop.
+    const wide = g === "games/bloom.html" || g === "games/roost.html";
+    const size = wide ? { width: 1152, height: 480 } : { width: 400, height: 720 };
+    await page.setViewport({ ...size, hasTouch: true });
     await page.goto(`${base}/${g}${shipped.has(g) ? "?test=1" : ""}`);
     await sleep(1200);
     const frame = () => page.evaluate(() => {
@@ -80,6 +86,16 @@ const server = http.createServer((req, res) => {
     });
     const a = await frame();
     if (shipped.has(g)) await checkPrompt(page, "Flow", errs);
+    if (wide) {
+      await page.keyboard.press("Space");
+      for (let i = 0; i < 3; i++) {
+        await page.setViewport({ ...size, hasTouch: true });
+        await sleep(900);
+        await page.setViewport({ width: 320, height: 380, hasTouch: true });
+        await page.touchscreen.tap(151, 206);
+        await sleep(250);
+      }
+    }
     // Presses: taps, then a hold, then typing (for the typing game)
     for (let i = 0; i < 6; i++) { await page.keyboard.press("Space"); await sleep(250); }
     await page.keyboard.down("Space"); await sleep(700); await page.keyboard.up("Space");

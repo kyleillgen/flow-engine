@@ -77,6 +77,7 @@
 
   // The moon's surface: a wide circle whose top crosses the lower part of the screen
   function layout(api) {
+    const scale = W ? api.W / W : 1;
     W = api.W;
     H = api.H;
     const R = Math.max(W * 1.1, 520);
@@ -91,6 +92,13 @@
       const ang = Math.asin(clamp((x - L.cx) / L.R, -1, 1));
       plots.push({ x, y: L.cy - Math.cos(ang) * L.R, ang, plant: old[i] ? old[i].plant : null });
     }
+    // Keep falling seeds attached to a live plot when the dock loses columns.
+    for (const seed of seeds) {
+      seed.plot = Math.min(seed.plot, n - 1);
+      seed.sx *= scale;
+    }
+    fern.x *= scale;
+    fern.from *= scale;
     if (!fern.x) fern.x = fern.from = W / 2;
     lastPlot = Math.min(lastPlot, n - 1);
   }
