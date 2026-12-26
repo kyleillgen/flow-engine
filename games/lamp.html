@@ -356,6 +356,7 @@
     S.glow(ctx, kx, ky, L.C * 2.4, "#d8ff5a", 0.22);
     if (bp > 0) S.glow(ctx, W / 2, H / 2, F.w, "#3df5ff", bp * 0.2);
     // Lanterns at the corners Kip can see
+    const nextLamp = corners.next();
     for (const n of nodes) {
       if (n.state === "start" || !shown.has(n)) continue;
       const x = sx(n.cx), y = sy(n.cy, cam);
@@ -367,6 +368,11 @@
       ctx.translate(x, y);
       ctx.scale(scale, scale);
       S.draw(ctx, S.pix(ctx, n.lit ? "lantlit" : "lantdark", n.lit ? LANTERN.lit : LANTERN.dark, LANT_PAL, L.k, { glow: n.lit ? "#ffd23d" : "#6a5a8a", bloom: n.lit ? 6 : 2 }), 0, 0);
+      if (n === nextLamp) {
+        ctx.fillStyle = "#ffc657";
+        ctx.fillRect(-L.k, -2 * L.k, 2 * L.k, 3 * L.k);
+        S.glow(ctx, 0, 0, L.k * 5, "#ffac42", 0.5);
+      }
       ctx.restore();
     }
     // Moths round the perfect lanterns

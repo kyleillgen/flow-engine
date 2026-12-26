@@ -877,6 +877,16 @@
     S.hills(ctx, "front" + api.tier, W, L.horizon + 2, 24, par * 0.09, [mood.hill[0], mood.hill[1]], GRID[(api.tier - 1) % 4], 8);
     S.grid(ctx, W, H, L.horizon, now, GRID[(api.tier - 1) % 4], 1);
 
+    // Shade just the grid behind the approaching diver. The diver and sight draw on top.
+    const nd = nextDiver();
+    if (nd && nd.arriveAt - now < 2) {
+      const shade = ctx.createRadialGradient(nd.tx, L.sightY, 0, nd.tx, L.sightY, 74);
+      shade.addColorStop(0, S.rgba("#080d2c", 0.72 * Math.min(1, 2 - (nd.arriveAt - now))));
+      shade.addColorStop(1, "rgba(8,13,44,0)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(nd.tx - 74, L.sightY - 74, 148, 148);
+    }
+
     // A wide soft glow behind the fleet, breathing on the beat
     S.glow(ctx, W / 2 + march(now), L.fleetTop + (L.rows * L.rowH) / 2, W * 0.55, tierC, 0.05 + 0.05 * pulse);
 
@@ -903,7 +913,6 @@
 
     // The fleet. Each hop lands on the beat in a wave down the rows, squashing a little; they
     // blink on the beat, watch whoever is diving, and react together to a boop or a dodge
-    const nd = nextDiver();
     const watch = nd ? divePos(nd, now) : [shipX, L.shipY];
     const reacting = react && now < react.until ? react : null;
     for (const sl of slots) {

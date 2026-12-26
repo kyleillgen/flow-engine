@@ -227,7 +227,7 @@
     gulp = sing = clock;
     const color = k ? k.color : api.color();
     songs.push({ x: mx - L.len * 0.08, y: my - L.len * 0.1, t: 0, color, big: perfect ? 1.4 : 1 });
-    echoes.push({ at: clock + api.eng.beatSec / 2, color });
+    echoes.push({ at: clock + api.eng.beatSec / 2, color, answer: !ghost });
     for (let i = 0; i < (perfect ? 12 : 7) && motes.length < 200; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2, v = 40 + Math.random() * 80, life = 0.8 + Math.random() * 0.7;
       motes.push({ x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, color: i % 3 ? color : "#ffffff", r: 2.5 + Math.random() * 3, star: i % 3 === 0 });
@@ -406,6 +406,7 @@
       if (clock < echoes[i].at) continue;
       const [x, y] = calfAt(now);
       songs.push({ x: x + L.len * 0.15, y: y - L.len * 0.03, t: 0, color: echoes[i].color, big: 0.55 });
+      if (echoes[i].answer && !api.eng.auto && api.style === "flow") api.eng.pluck(0.26, 0.4, 0.045);
       echoes.splice(i, 1);
     }
     const drag = Math.pow(0.15, dt);
@@ -507,6 +508,14 @@
       }
       const a = k.state === "past" ? Math.max(0, k.fade) : 1;
       ctx.globalAlpha = a;
+      if (k === nk && trail.length > 2 && k.at - now < 1.5) {
+        ctx.strokeStyle = "#0e234b";
+        ctx.lineWidth = 6 * L.k + 2;
+        ctx.beginPath();
+        ctx.moveTo(...trail[0]);
+        for (const point of trail.slice(1)) ctx.lineTo(...point);
+        ctx.stroke();
+      }
       if (trail.length > 1) S.streak(ctx, trail, 3 * L.k + 1.5, k.color);
       ctx.globalAlpha = 1;
       const [x, y] = trail[0] || krillPos(k, now);

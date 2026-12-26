@@ -512,6 +512,12 @@
       if (boost > 0.05 && lit) S.twinkle(ctx, x, y - L.bell * 0.2, L.bell * boost, "#ffffff", boost * 0.6);
     }
 
+    const bud = track.next();
+    if (bud && bud.at - now < RUN) {
+      const [x, y] = stem(sOf(bud));
+      S.softRing(ctx, x, y - cam, 12 * L.k, bud.color, 0.9, 2);
+    }
+
     // The spark running down the stem
     if (r.b) {
       const [x, y] = stem(r.s);

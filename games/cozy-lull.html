@@ -620,8 +620,10 @@
       ctx.scale(s, s);
       S.draw(ctx, lanternSprite(ctx, l.kind, 0), 0, 0);
       ctx.restore();
-      // a little flame waiting inside, a little brighter in a wish
-      S.glow(ctx, x, y + L.lw * 1.1 * s, 4 * L.k * flick, "#ffbf6a", 0.6 + wish * 0.4);
+      // A cold wick warms as the lantern reaches the antennae.
+      const approaching = l.state === "wait" && l.at > now;
+      const wick = approaching ? "#8beaff" : "#ffbf6a";
+      S.glow(ctx, x, y + L.lw * 1.1 * s, (approaching ? 8 : 4) * L.k * flick, wick, 0.6 + wish * 0.4);
       if (wish > 0) S.glow(ctx, x, y, L.lw * 3, PAPER[l.kind], wish * 0.5);
 
     }
@@ -657,7 +659,7 @@
     for (const s of [-1, 1]) {
       const sw = Math.sin(clock * 1.7 + s) * 0.08 + tap * 0.2 * s;
       const ax = s * R * 0.2, ay = -R * 0.45;
-      const ex = ax + s * R * (0.55 + sw), ey = ay - R * 1.05;
+      const ex = ax + s * R * (0.55 + sw - near * 0.18), ey = ay - R * 1.05;
       ctx.strokeStyle = "#e8d0c8";
       ctx.lineWidth = 1.4 * L.k;
       ctx.beginPath();
