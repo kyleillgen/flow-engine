@@ -116,6 +116,11 @@ const server = http.createServer((req, res) => {
       if (!charged) problems.push("a full Fidget hold never prompted release");
       await page.keyboard.up("Space");
       if (!await page.evaluate(() => document.querySelector("[data-label]").textContent.includes("hold"))) problems.push("release left a stale Fidget prompt");
+      if (g === "games/hop.html") {
+        // Shrink during the jump. A shadow computed from the old lift used to stop the canvas.
+        await page.setViewport({ width: 280, height: 380, hasTouch: true });
+        await sleep(480);
+      }
       await page.keyboard.press("Space");
       await page.keyboard.press("f");
       await sleep(300);

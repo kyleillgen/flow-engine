@@ -201,7 +201,8 @@
   function onRelease(api, held) {
     const c = api.chargeOf(held);
     if (c <= 0) return;
-    trick = { t0: clock, h: L.k * (10 + c * 14), dur: 0.45 + c * 0.35 };
+    // Store lift in sprite units so the jump and shadow use the same scale after docking.
+    trick = { t0: clock, lift: 10 + c * 14, dur: 0.45 + c * 0.35 };
     if (c >= 1) {
       for (let i = 0; i < 5; i++) fireworks.push({ x: F.x + F.w * (0.1 + 0.2 * i), y: F.y + F.h * (0.12 + Math.random() * 0.2), t: -i * 0.12, c: CARS[i % CARS.length] });
       api.callout("Fireworks", W / 2, H * 0.36, "#ffd23d", 1.1);
@@ -493,7 +494,7 @@
     let lift = p.lift, spin = 0;
     if (trick) {
       const u = (clock - trick.t0) / trick.dur;
-      lift += Math.sin(Math.PI * u) * trick.h;
+      lift += Math.sin(Math.PI * u) * trick.lift * L.k;
       spin = u;
     }
     const py = sy(p.y, cam);
