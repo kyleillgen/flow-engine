@@ -1600,6 +1600,7 @@
         const now = performance.now();
         style.touch(now);
         if (paused || style.style !== "fidget") return null;
+        if (ctrl.auto) eng.setAuto(false);
         const n = style.press(now);
         eng.pluck(n.height, n.sustain, n.vel);
         return n;
