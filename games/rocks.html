@@ -160,8 +160,8 @@
     }
     if (perfect && !ghost) api.ring(p.x, p.y, api.color(), L.k * 14);
     wobble = 1;
-    // Where the tracker pops the points
-    return p;
+    // Keep the points inside the ring, clear of the next approach.
+    return { x: L.cx + (p.x - L.cx) * 0.62, y: L.cy + (p.y - L.cy) * 0.62 };
   }
 
   function onFire(api) {
@@ -322,8 +322,8 @@
     deep.draw(ctx);
 
     // The ring of light round Zip: pulses on the beat, brighter as a Grump comes
-    let soon = 9;
-    for (const g of rocks.list) if (g.state === "wait") soon = Math.min(soon, g.at - now);
+    const next = rocks.next();
+    const soon = next ? next.at - now : 9;
     const pulse = 1 - frac(now);
     S.softRing(ctx, L.cx, L.cy, L.R, hue, 0.35 + 0.25 * pulse + (soon < 1 ? (1 - soon) * 0.4 : 0), 1.6);
     // Tick marks round the ring, like a gunsight
@@ -346,6 +346,14 @@
       ctx.globalAlpha = g.state === "missed" ? clamp(1 - (clock - g.t) / 4, 0, 1) : 1;
       S.draw(ctx, S.pix(ctx, "grump" + face + g.kind, GRUMP[face], rockPal(ROCKC[g.kind]), L.k, { glow: ROCKC[g.kind].h, bloom: 3 }), 0, 0);
       ctx.restore();
+      if (g === next && left < 1.5) {
+        const dir = Math.atan2(L.cy - p.y, L.cx - p.x);
+        ctx.strokeStyle = "#fff5bd";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 8 * L.k, dir - 0.65, dir + 0.65);
+        ctx.stroke();
+      }
       if (g.state === "missed" && clock - g.t < 1.5) {
         // Little stars circling a dizzy Grump
         for (let i = 0; i < 3; i++) {

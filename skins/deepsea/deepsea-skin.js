@@ -996,5 +996,7 @@
   // The space shell's own colours (HUD veil, pause, flow card), the abyss's teal and deep blue
   const THEME = { bg: "#01050c", text: "#eafcff", text2: "#cfe9ff", c1: C.cyan, c2: C.magenta, veil: "rgba(1,5,12,.8)", panel: "linear-gradient(#06182a, #020a14)", line: "rgba(62,232,208,.42)", glow: "rgba(62,232,208,.18)", dim: "#6f8fa8" };
 
-  window.DeepSeaSkin = { theme: THEME, install, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, playfield, mix, mixA, rgba, haloed, stars, grid, tone, blurred, dreamSky, motes, twinkle, softRing, hills, rng, abyss, snow, cone, noise, ridge, wonders, colors: C, tiers: TIERS };
+  window.DeepSeaSkin = {
+    music: { track: "DEEP SEA", voice: "AMBIENT DRIFT", startBpm: 96 },
+    theme: THEME, install, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, playfield, mix, mixA, rgba, haloed, stars, grid, tone, blurred, dreamSky, motes, twinkle, softRing, hills, rng, abyss, snow, cone, noise, ridge, wonders, colors: C, tiers: TIERS };
 })();

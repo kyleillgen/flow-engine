@@ -483,6 +483,7 @@
     flare = Math.max(flare, perfect ? 1 : 0.6);
     const now = c.pourAt, x = cupX(c, now);
     c.perfect = perfect;
+    c.answer = !ghost;
     for (let i = 0; i < (perfect ? 14 : 8) && sparks.length < 160; i++) {
       const a = -Math.PI * (0.1 + Math.random() * 0.8), v = 40 + Math.random() * 80, life = 0.7 + Math.random() * 0.6;
       sparks.push({ c, dx: 0, dy: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, color: i % 3 ? KINDS[c.kind].petal : "#fff2e2", star: i % 4 === 0 });
@@ -550,6 +551,15 @@
     if (!W) return;
     const now = api.eng.beatPos();
     clock += dt;
+    // The cup answers Oolong as it lands. A new pour takes the previous cup's place.
+    if (pourCup && pourCup.answer) {
+      const elapsed = now - pourCup.at;
+      if (api.eng.auto || api.style !== "flow" || elapsed > 0.75) pourCup.answer = false;
+      else if (elapsed >= 0.5) {
+        api.eng.pluck(0.7 - pourCup.kind * 0.1, 0.36, 0.055);
+        pourCup.answer = false;
+      }
+    }
     const drag = Math.pow(0.2, dt);
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i];
