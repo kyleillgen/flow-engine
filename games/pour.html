@@ -39,6 +39,7 @@
   let pour = null; // { t0, x } the pitcher tipping, in clock seconds, toward cup x (world)
   let flourish = null; // { t0, full }
   let catWake = 0, catEar = 0;
+  let leaves = 0, lastPour = -1;
   // Life in the background, on its own clock and never on a beat: the street outside, a moth that
   // finds the lamp now and then, and Biscuit stirring in his sleep
   const life = S.street();
@@ -286,7 +287,11 @@
       },
       note: (c) => c.kind / CUPS.length,
       // A tap: the pitcher tips over the cup passing under it. Autopilot and Fidget pour freehand.
-      hit(c, { perfect, ghost }) {
+      hit(c, { perfect, ghost, fidget }) {
+        if (!ghost || fidget) {
+          leaves = leaves % 6 + 1;
+          lastPour = clock;
+        }
         fill(api, c, ghost ? (Math.random() < 0.6 ? "heart" : "tulip") : perfect ? "rosetta" : "heart", ghost);
         if (!ghost && ++hits === 16) api.hint("flourish", 'hold <span class="pb-kbd">Space</span>, let go: a flourish');
         return { x: cupX(c, api.eng.beatPos()), y: L.cupY };
@@ -306,6 +311,8 @@
     if (c <= 0) return;
     flourish = { t0: clock, full: c >= 1, k: c };
     if (c >= 1) {
+      leaves = 6;
+      lastPour = clock;
       catWake = 2.5;
       api.callout("a little swan", W / 2, H * 0.3, "#ffe2b0", 1.1);
       api.eng.chime();
@@ -376,6 +383,46 @@
     ctx.globalAlpha = 1;
   }
 
+  // A top-down cup on the counter keeps each hand-poured stroke until the fern is complete.
+  function drawRosetta(ctx, reduced) {
+    if (!leaves) return;
+    const r = Math.min(L.rx * 1.4, H * 0.09);
+    const grow = reduced ? 1 : ease((clock - lastPour) / 0.32);
+    ctx.save();
+    ctx.translate(W / 2, L.counter + H * 0.14);
+    ctx.scale(r, r);
+    ctx.lineWidth = 0.14;
+    ctx.strokeStyle = "#d9c3a6";
+    ctx.beginPath();
+    ctx.ellipse(1.02, 0, 0.33, 0.22, 0, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = "#92532e";
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = MILK;
+    for (let i = 0; i < Math.min(leaves, 5); i++) {
+      const width = (0.74 - i * 0.09) * (i === leaves - 1 ? grow : 1);
+      const y = 0.45 - i * 0.21;
+      ctx.beginPath();
+      ctx.moveTo(-width, y - 0.22);
+      ctx.quadraticCurveTo(0, y + 0.12, width, y - 0.22);
+      ctx.quadraticCurveTo(0, y + 0.43, -width, y - 0.22);
+      ctx.fill();
+    }
+    if (leaves === 6) {
+      ctx.strokeStyle = MILK;
+      ctx.lineWidth = 0.045;
+      ctx.beginPath();
+      ctx.moveTo(0, 0.75);
+      ctx.lineTo(0, 0.75 - 1.34 * grow);
+      ctx.stroke();
+      heart(ctx, 0, -0.66, 0.28 * grow);
+    }
+    ctx.restore();
+  }
+
   function draw(ctx, api) {
     const now = api.eng.beatPos();
     const pulse = 1 - frac(now);
@@ -409,6 +456,7 @@
     if (moth.on) S.moth(ctx, lx, ly + 18, 30, clock, Math.min(1, (clock - moth.on) / 1.5, (9 - (clock - moth.on)) / 1.5));
     S.lamp(ctx, L.spout, L.counter - L.rx, L.rx * 5, 0.35);
 
+    drawRosetta(ctx, api.reduced);
     for (const c of track.list) drawCup(ctx, c, now, api);
     // steam off the cups that have milk in them, fading as they leave
     for (const c of track.list) {

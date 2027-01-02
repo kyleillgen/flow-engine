@@ -470,7 +470,15 @@
     amb.draw(ctx);
     // the far lane, then a row of thin trunks between the lanes
     for (const m of track.list) if (m.lane === 0) drawDeer(ctx, m, now);
-    for (const [fx, fw] of [[0.2, 0.022], [0.57, 0.018], [0.83, 0.026]]) S.trunk(ctx, W * fx, L.lanes[0].y + H * 0.05, Math.max(8, W * fw), L.lanes[0].y + H * 0.05, mood.near[0], mood.glow);
+    const far = track.list.find((m) => m.lane === 0 && Math.abs(now - m.at) < 0.85);
+    const deer = far && deerAt(far, now);
+    for (const [fx, fw] of [[0.2, 0.022], [0.57, 0.018], [0.83, 0.026]]) {
+      // Keep the silhouette readable through a trunk at the top of a leap.
+      const cover = far ? clamp(1 - Math.abs(deer.x - W * fx) / L.d, 0, 1) : 0;
+      if (far) ctx.globalAlpha = 1 - 0.82 * cover * deer.air;
+      S.trunk(ctx, W * fx, L.lanes[0].y + H * 0.05, Math.max(8, W * fw), L.lanes[0].y + H * 0.05, mood.near[0], mood.glow);
+      ctx.globalAlpha = 1;
+    }
     S.motes(ctx, W, H, clock, FLIES, { n: 10, size: 6, rise: 6, sway: 22, par: 0, alpha: 0.5, seed: 9 });
     for (const m of track.list) if (m.lane === 1) drawDeer(ctx, m, now);
     // two big trunks framing the clearing, which the deer run out from behind

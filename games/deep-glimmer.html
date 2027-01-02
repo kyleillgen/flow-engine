@@ -318,7 +318,7 @@
       const d = Math.hypot(dx, dy);
       const dir = Math.atan2(dy, dx);
       const rad = d * u;
-      const fade = c.state === "wait" ? 1 : clamp(1 - (now - c.t) / 1, 0, 1);
+      const fade = c.state === "wait" ? 1 : 0.4 * clamp(1 - (now - c.t) / 0.65, 0, 1);
       if (fade <= 0) continue;
       if (c.state === "wait") {
         // the call's path, a dotted line of sight from the caller to her: lit behind the light, faint ahead of it
@@ -363,6 +363,8 @@
     }
 
     // Sela
+    const incoming = track.next();
+    const ready = incoming ? clamp(1 - (incoming.at - now) / 0.75, 0, 1) : 0;
     const wave = clock - skinWave.t0;
     const gl = glimmer ? (clock - glimmer.t0) / 2.4 : 1;
     S.glow(ctx, sx, sy - L.r * 0.4, L.r * 3.4, skinWave.hue, 0.16 + clamp(1 - wave / 0.8, 0, 1) * 0.35);
@@ -376,6 +378,10 @@
       const k = clamp(1 - Math.abs(wave * 8 - (3 - row)) / 1.4, 0, 1) * clamp(1 - wave / 1.2, 0, 1);
       let hue = k > 0.05 ? skinWave.hue : tierC;
       let a = 0.35 + 0.15 * Math.sin(clock * 2 + j) + 0.12 * pulse + k * 0.65;
+      if (ready && row < 0.5) {
+        hue = incoming.hue;
+        a = Math.max(a, ready);
+      }
       if (glimmer) {
         hue = HUES[(j + Math.floor(clock * 10)) % HUES.length];
         a = Math.max(a, 0.9 * (1 - gl));

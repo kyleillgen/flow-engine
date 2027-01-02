@@ -367,6 +367,10 @@
           ctx.beginPath();
           ctx.arc(lx, ly, 14 + 44 * k, 0, TAU);
           ctx.stroke();
+          const rail = path.side ? wallR - 4 : wallL;
+          const length = 18 + 42 * k;
+          ctx.fillStyle = left < 0.2 ? "#fff7b8" : col;
+          ctx.fillRect(rail, ly - length / 2, 4, length);
           ctx.globalAlpha = 1;
         }
       }

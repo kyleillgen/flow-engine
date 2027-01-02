@@ -791,7 +791,7 @@
     ctx.rotate(clock * 0.05);
     S.add(ctx, haloSprite(ctx), 0, 0, 1, 0.1 + 0.04 * pulse);
     ctx.restore();
-    drawMallow(ctx, now);
+    drawMallow(ctx, now, api);
     // the cake, set down with a little squash
     const land = clamp((clock - setDown) / 0.45, 0, 1);
     const sq = land < 1 ? Math.sin(land * Math.PI) * 0.06 : 0;
@@ -830,7 +830,22 @@
       const left = mk.at - now;
       S.glow(ctx, x, yy, (14 + 5 * pulse) * L.k, c, 0.6);
       S.draw(ctx, beadSprite(ctx, mk.kind), x, yy, 0.8 + 0.2 * front);
-      if (mk === markT.next()) S.cue(ctx, api, L.nx, L.ny + drop, left, { size: 13 * L.k, flat: 0.6, color: c, perfect: PERFECT });
+      if (mk === markT.next()) {
+        if (api.style === "flow") {
+          // Outline only the next empty spot. The icing replaces it when the player pipes.
+          ctx.save();
+          ctx.strokeStyle = "#603452";
+          ctx.lineWidth = Math.max(1.6, 2.2 * L.k);
+          ctx.beginPath();
+          ctx.ellipse(x, yy, 11 * L.k, 7 * L.k, 0, 0, TAU);
+          ctx.stroke();
+          ctx.strokeStyle = "#fff4d6";
+          ctx.lineWidth = Math.max(1, L.k);
+          ctx.stroke();
+          ctx.restore();
+        }
+        S.cue(ctx, api, L.nx, L.ny + drop, left, { size: 13 * L.k, flat: 0.6, color: c, perfect: PERFECT });
+      }
     }
 
     // candles on the fresh cake as the old one lifts
@@ -874,7 +889,7 @@
   }
 
   // Mallow behind the cake, leaning over its far side with the piping bag; she squeezes on a tap
-  function drawMallow(ctx, now) {
+  function drawMallow(ctx, now, api) {
     const R = L.sheep;
     const bob = Math.sin(now * Math.PI * 0.5) * 2 * L.k;
     const x = L.mx, y = L.my + bob;
@@ -893,12 +908,13 @@
     ctx.restore();
     // the piping bag, held in both hooves, its nozzle on the cake's far rim
     const bx = x - R * 0.05, by = y + R * 0.88;
-    const tx = L.nx, ty = L.ny - 6 * L.k + sq * 3 * L.k;
+    const ready = (api.style === "flow" && !api.reduced) ? clamp(1 - Math.abs(left) / 0.55, 0, 1) : 0;
+    const tx = L.nx, ty = L.ny - 6 * L.k + Math.max(ready, sq) * 3 * L.k;
     const ang = Math.atan2(ty - by, tx - bx), len = Math.hypot(tx - bx, ty - by);
     ctx.save();
     ctx.translate(bx, by);
     ctx.rotate(ang);
-    const w = R * 0.36 * (1 - sq * 0.25);
+    const w = R * 0.36 * (1 - sq * 0.25 + ready * 0.1);
     const lin = ctx.createLinearGradient(0, -w, 0, w);
     lin.addColorStop(0, "#fffafd");
     lin.addColorStop(1, "#e2d0ec");

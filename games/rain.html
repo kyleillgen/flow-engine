@@ -316,7 +316,12 @@
         const grow = 0.8 + 0.3 * clamp(1 - (d.at - now) / LEAD, 0, 1);
         S.draw(ctx, drop, x, y, grow);
         const left = d.at - now;
-        if (left < 2 && left > -d.window && d === track.next() && api.style !== "fidget") S.cue(ctx, d.x, L.sill, L.r * 1.4 + Math.max(0, left) * L.r * 3, left, PERFECT, api.color(), 0.4, 2);
+        if (left < 2 && left > -d.window && d === track.next() && api.style !== "fidget") {
+          const reflection = clamp(1 - left / 2, 0, 1);
+          ctx.fillStyle = S.rgba("#fff0bd", 0.25 + 0.55 * reflection);
+          ctx.fillRect(d.x - 1.5, L.sill - L.r * (1 + 2 * reflection), 3, L.r * (1 + 2 * reflection));
+          S.cue(ctx, d.x, L.sill, L.r * 1.4 + Math.max(0, left) * L.r * 3, left, PERFECT, api.color(), 0.4, 2);
+        }
       } else if (d.state === "gone") {
         // slipping away under the frame
         const a = 1 - d.t / 1.2;

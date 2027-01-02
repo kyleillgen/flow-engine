@@ -735,5 +735,7 @@
     twinkle(ctx, x0 + dx * u, y0 + dy * u, r * 3, color, Math.sin(u * Math.PI));
   }
 
-  window.CozySkin = { install, cue, happenings, shootingStar, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, mix, mixA, rgba, haloed, stars, tone, blurred, dreamSky, motes, twinkle, softRing, hills, rng, face, petal, ink: INK, colors: C, tiers: TIERS, theme: THEME, words: WORDS };
+  window.CozySkin = {
+    music: { track: "GOLDEN HOUR", voice: "LO-FI RHODES", startBpm: 100 },
+    install, cue, happenings, shootingStar, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, mix, mixA, rgba, haloed, stars, tone, blurred, dreamSky, motes, twinkle, softRing, hills, rng, face, petal, ink: INK, colors: C, tiers: TIERS, theme: THEME, words: WORDS };
 })();

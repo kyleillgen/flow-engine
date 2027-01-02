@@ -1041,6 +1041,7 @@
       ctrl.o.idleSec = fidget ? Infinity : s.baseIdle;
       if (fidget && ctrl.auto) ctrl.setAuto(false);
       if (switching && !fidget) {
+        ctrl.idle = 0; // time spent in Fidget is not idle time in Flow
         s.floor = ctrl.tier;
         s.floorBeats = 0;
         ctrl.forgive = 3;
@@ -1600,6 +1601,7 @@
         const now = performance.now();
         style.touch(now);
         if (paused || style.style !== "fidget") return null;
+        if (ctrl.auto) eng.setAuto(false);
         const n = style.press(now);
         eng.pluck(n.height, n.sustain, n.vel);
         return n;

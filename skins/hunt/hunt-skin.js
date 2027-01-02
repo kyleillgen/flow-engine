@@ -1028,5 +1028,7 @@
     };
   }
 
-  window.HuntSkin = { install, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, playfield, mix, mixA, rgba, haloed, stars, grid, tone, blurred, dreamSky, motes, twinkle, softRing, hills, rng, duskSky, pines, trunk, reticle, critter, ambience, colors: C, tiers: TIERS, theme: THEME };
+  window.HuntSkin = {
+    music: { track: "GOLDEN HOUR", voice: "AMBIENT DRIFT", startBpm: 104 },
+    install, score, lights, bulbs, callout, streak, glow, layer, sprite, draw, add, playfield, mix, mixA, rgba, haloed, stars, grid, tone, blurred, dreamSky, motes, twinkle, softRing, hills, rng, duskSky, pines, trunk, reticle, critter, ambience, colors: C, tiers: TIERS, theme: THEME };
 })();

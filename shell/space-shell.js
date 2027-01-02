@@ -89,13 +89,13 @@
   .ss-state { flex: 1; min-width: 0; max-width: 220px; }
   .ss-labelrow { display: flex; align-items: center; gap: 5px; min-width: 0; }
   .ss-labelrow .pb-label { min-width: 0; }
-  .ss-mult:not(.ready) { display: none; }
+  .ss-mult:not(.ready), .ss.compact-prompt .ss-mult, .ss.compact-prompt .ss-intensity { display: none; }
   .ss-controls { display: flex; gap: 5px; pointer-events: auto; }
   @media (max-width: 520px) { .pb-best { display: none; } }
-  @media (max-width: 400px) { .ss-intensity { padding-left: 6px; padding-right: 6px; } }
   /* Narrow screens (the site's station, the pocket's Mini dock): the extra buttons go so pause and
      mute stay on screen; intensity and the track are still in the pause card and on their keys */
-  @media (max-width: 360px) { .ss-intensity, .ss-controls [data-track] { display: none; } }
+  @media (max-width: 440px) { .ss-intensity { display: none; } }
+  @media (max-width: 379px) { .ss-controls [data-track] { display: none; } }
   @media (max-width: 240px) { .ss-controls [data-style] { display: none; } }
   .ss-over { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; padding: 16px; background: var(--ss-veil); }
   .ss-over.show { display: flex; }
@@ -147,7 +147,7 @@
       <canvas id="ss-canvas"></canvas>
       <header class="ss-head"><div class="pb-bar">
         <div class="ss-score"><span class="pb-window" data-score></span><span class="pb-best">hi <b data-hi>0</b></span></div>
-        <div class="ss-state"><div class="ss-labelrow"><span class="pb-label" data-label></span><span class="pb-badge ss-mult" data-mult></span></div><div class="pb-lights" data-lights></div></div>
+        <div class="ss-state"><div class="ss-labelrow"><span class="pb-label" data-label role="status"></span><span class="pb-badge ss-mult" data-mult></span></div><div class="pb-lights" data-lights></div></div>
         <div class="ss-controls">
           <button class="pb-btn" data-style title="Flow or fidget (F)"></button>
           <button class="pb-btn ss-intensity" data-intensity title="Chill, normal or intense (\`)"></button>
@@ -186,7 +186,7 @@
     }
     q("[data-marquee]").insertAdjacentHTML("beforeend", '<div class="ss-pips" data-pips></div>');
 
-    const eng = FlowEngine.create(Object.assign({ key: g.key }, g.engine || {}));
+    const eng = FlowEngine.create(Object.assign({ key: g.key }, Skin.music, g.engine));
     window.flowTelemetry = () => eng.history();
     const canvas = q("#ss-canvas");
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -479,6 +479,10 @@
       return got;
     }
 
+    const charged = () => started && !eng.paused && !eng.auto && eng.style === "fidget" && api.charge >= 1;
+    let showingRelease = false;
+    const narrow = window.matchMedia("(max-width: 672px)");
+    narrow.addEventListener("change", hud);
     function hud() {
       Skin.score(q("[data-score]"), points, 6);
       q("[data-hi]").textContent = hi.toLocaleString();
@@ -492,8 +496,21 @@
       if (fidget && started) [label, c] = ["Press · mash · hold", Skin.colors.yellow];
       if (eng.paused) [label, c] = ["Paused", Skin.colors.cream];
       else if (eng.auto && started) [label, c] = ["Autopilot · tap to take over", Skin.colors.yellow];
-      q("[data-label]").textContent = label;
-      q("[data-label]").style.color = c;
+      showingRelease = charged();
+      if (showingRelease) label = "Release";
+      const status = q("[data-label]");
+      const prompt = started && !eng.paused && (eng.auto || eng.style === "fidget");
+      const compact = narrow.matches && prompt;
+      root.classList.toggle("compact-prompt", compact);
+      let text = label;
+      if (compact && !showingRelease) text = eng.auto ? "Auto · Tap" : "Tap or hold";
+      if (narrow.matches && (label === "Finding your rhythm" || label === "Finding your tempo")) text = "Tap in time";
+      if (status.textContent !== text) status.textContent = text;
+      if (status.title !== label) {
+        status.title = label;
+        status.setAttribute("aria-label", label);
+      }
+      status.style.color = c;
       q("[data-track]").title = `${eng.trackName} (Tab for the next track)`;
       q("[data-ptrack]").textContent = eng.trackName;
       q("[data-intensity]").textContent = q("[data-pintensity]").textContent = intensity;
@@ -584,6 +601,7 @@
       const held = (performance.now() - downAt) / 1000;
       downAt = 0;
       eng.release(held);
+      if (showingRelease) hud();
       if (started && !eng.paused && g.onRelease) g.onRelease(api, held);
     }
     const basePace = Object.assign({}, eng.pacer.o);
@@ -734,6 +752,8 @@
       if (started && !downAt) eng.rest(performance.now() - lastInput > REST_MS);
       last = now;
       eng.update(dt);
+      // Show the release cue on the frame the ring fills, between the regular HUD updates.
+      if (downAt && !showingRelease && charged()) hud();
       if (!eng.paused) {
         // Attract mode, autopilot, or Fidget left alone for 4 s: the game plays itself
         if (!started || eng.auto || eng.fidgetIdle(!!downAt)) {
